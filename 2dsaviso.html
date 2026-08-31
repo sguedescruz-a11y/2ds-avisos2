@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atividades da Turma</title>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --bg: #F3F4F6;
+            --card-bg: #FFFFFF;
+            --text: #1F2937;
+            --text-muted: #6B7280;
+            --border: #E5E7EB;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            
+            --status-upcoming: #10B981;
+            --status-today: #F59E0B;
+            --status-overdue: #EF4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding-bottom: 40px;
+        }
+
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 20px 16px;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-container {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .btn-admin-toggle {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.875rem;
+            transition: background 0.2s;
+        }
+
+        .btn-admin-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        main {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 0 16px;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            margin-bottom: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .cards-grid {
+            display: grid;
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: var(--shadow);
+            border-left: 6px solid var(--border);
+            position: relative;
+            transition: transform 0.2s;
+        }
+
+        .card.pinned {
+            border-left-color: #8B5CF6;
+            background: #F5F3FF;
+        }
+
+        .card.upcoming { border-left-color: var(--status-upcoming); }
+        .card.today { border-left-color: var(--status-today); }
+        .card.overdue { border-left-color: var(--status-overdue); }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
+        .badge-subject {
+            background: #EEF2FF;
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+
+        .badge-status {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .badge-status.upcoming { background: #D1FAE5; color: #065F46; }
+        .badge-status.today { background: #FEF3C7; color: #92400E; }
+        .badge-status.overdue { background: #FEE2E2; color: #991B1B; }
+        .badge-status.pinned { background: #DDD6FE; color: #5B21B6; }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .card-desc {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+            white-space: pre-line;
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border);
+            padding-top: 10px;
+        }
+
+        .admin-controls {
+            margin-top: 10px;
+            display: flex;
+            gap: 8px;
+            border-top: 1px dashed var(--border);
+            padding-top: 10px;
+        }
+
+        .btn-action {
+            background: #F3F4F6;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-action.edit { color: #2563EB; }
+        .btn-action.delete { color: #DC2626; }
+        .btn-action.pin { color: #7C3AED; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        .btn-submit:hover {
+            background: var(--primary-hover);
+        }
+
+        .admin-banner {
+            background: #FEF3C7;
+            border: 1px solid #F59E0B;
+            color: #92400E;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 40px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-container">
+            <h1>📚 ATIVIDADES DA TURMA</h1>
+            <button class="btn-admin-toggle" id="btnAdmin" onclick="openLoginModal()">Painel Admin</button>
+        </div>
+    </header>
+
+    <main>
+        <div id="adminBanner" class="admin-banner" style="display: none;">
+            <span>🔐 Modo Administrativo Ativo</span>
+            <button onclick="openActivityModal()" class="btn-action" style="background: white;">➕ Nova Atividade</button>
+        </div>
+
+        <div id="pinnedSection" style="display: none;">
+            <div class="section-title">📌 Em Destaque</div>
+            <div class="cards-grid" id="pinnedContainer"></div>
+        </div>
+
+        <div class="section-title">📅 Todas as Atividades</div>
+        <div class="cards-grid" id="activitiesContainer"></div>
+
+        <div id="emptyState" class="empty-state" style="display: none;">
+            Nenhuma atividade cadastrada.
+        </div>
+    </main>
+
+    <!-- MODAL DE LOGIN -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Acesso Administrativo</h3>
+                <button onclick="closeModal('loginModal')" style="border:none; background:none; font-size: 1.2rem; cursor:pointer;">✖</button>
+            </div>
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>E-mail</label>
+                    <input type="email" id="loginEmail" required placeholder="Digite o e-mail">
+                </div>
+                <div class="form-group">
+                    <label>Senha</label>
+                    <input type="password" id="loginPassword" required placeholder="Digite a senha">
+                </div>
+                <button type="submit" class="btn-submit">ENTRAR NO PAINEL</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE CRIAR/EDITAR ATIVIDADE -->
+    <div class="modal" id="activityModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalActivityTitle">Nova Atividade</h3>
+                <button onclick="closeModal('activityModal')" style="border:none; background:none; font-size: 1.2rem; cursor:pointer;">✖</button>
+            </div>
+            <form onsubmit="handleSaveActivity(event)">
+                <input type="hidden" id="actId">
+                <div class="form-group">
+                    <label>Matéria</label>
+                    <input type="text" id="actSubject" required placeholder="Ex: Matemática, História">
+                </div>
+                <div class="form-group">
+                    <label>Título da Atividade</label>
+                    <input type="text" id="actTitle" required placeholder="Ex: Exercícios da página 45">
+                </div>
+                <div class="form-group">
+                    <label>Descrição / Instruções</label>
+                    <textarea id="actDesc" rows="3" placeholder="Ex: Responder as questões de 1 a 10 no caderno."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Data de Entrega</label>
+                    <input type="date" id="actDueDate" required>
+                </div>
+                <button type="submit" class="btn-submit">PUBLICAR ATIVIDADE</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MÓDULO FIREBASE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { 
+            getAuth, 
+            signInWithEmailAndPassword, 
+            signOut, 
+            onAuthStateChanged 
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { 
+            getFirestore, 
+            collection, 
+            addDoc, 
+            updateDoc, 
+            deleteDoc, 
+            doc, 
+            onSnapshot, 
+            query, 
+            orderBy 
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCGoNs-rNOABdfP1LtMUPHWgF62-7YdTP8",
+            authDomain: "ds-5b6bb.firebaseapp.com",
+            projectId: "ds-5b6bb",
+            storageBucket: "ds-5b6bb.firebasestorage.app",
+            messagingSenderId: "639858869853",
+            appId: "1:639858869853:web:a71f85cd4177d170592fb4"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let activities = [];
+        let isAdminLoggedIn = false;
+
+        function updateAdminUI(loggedIn) {
+            isAdminLoggedIn = loggedIn;
+            if (loggedIn) {
+                document.getElementById('btnAdmin').innerText = "🚪 Sair Admin";
+                document.getElementById('btnAdmin').onclick = handleLogout;
+                document.getElementById('adminBanner').style.display = 'flex';
+            } else {
+                document.getElementById('btnAdmin').innerText = "🔑 Painel Admin";
+                document.getElementById('btnAdmin').onclick = openLoginModal;
+                document.getElementById('adminBanner').style.display = 'none';
+            }
+            render();
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                updateAdminUI(true);
+            } else if (!isAdminLoggedIn) {
+                updateAdminUI(false);
+            }
+        });
+
+        const q = query(collection(db, "atividades"), orderBy("dueDate", "asc"));
+        onSnapshot(q, (snapshot) => {
+            activities = snapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            }));
+            render();
+        }, (error) => {
+            console.error("Erro ao buscar dados do Firestore:", error);
+        });
+
+        window.handleLogin = async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value.trim();
+            const pass = document.getElementById('loginPassword').value.trim();
+
+            if (email === "adminescolar@gmail.com" && pass === "treVor56") {
+                updateAdminUI(true);
+                closeModal('loginModal');
+                document.getElementById('loginEmail').value = "";
+                document.getElementById('loginPassword').value = "";
+                return;
+            }
+
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+                closeModal('loginModal');
+                document.getElementById('loginEmail').value = "";
+                document.getElementById('loginPassword').value = "";
+            } catch (error) {
+                alert("Erro ao fazer login! Verifique o e-mail e senha digitados.");
+                console.error(error);
+            }
+        };
+
+        window.handleLogout = async function() {
+            try {
+                await signOut(auth);
+            } catch (error) {
+                console.error("Erro ao sair do Firebase:", error);
+            }
+            updateAdminUI(false);
+        };
+
+        window.handleSaveActivity = async function(e) {
+            e.preventDefault();
+            const id = document.getElementById('actId').value;
+            const subject = document.getElementById('actSubject').value;
+            const title = document.getElementById('actTitle').value;
+            const desc = document.getElementById('actDesc').value;
+            const dueDate = document.getElementById('actDueDate').value;
+
+            try {
+                if (id) {
+                    const docRef = doc(db, "atividades", id);
+                    await updateDoc(docRef, { subject, title, desc, dueDate });
+                } else {
+                    await addDoc(collection(db, "atividades"), {
+                        subject,
+                        title,
+                        desc,
+                        dueDate,
+                        pinned: false
+                    });
+                }
+                closeModal('activityModal');
+            } catch (error) {
+                alert("Erro ao salvar atividade!");
+                console.error(error);
+            }
+        };
+
+        window.deleteActivity = async function(id) {
+            if (confirm("Deseja realmente excluir esta atividade?")) {
+                try {
+                    await deleteDoc(doc(db, "atividades", id));
+                } catch (error) {
+                    alert("Erro ao excluir atividade!");
+                    console.error(error);
+                }
+            }
+        };
+
+        window.togglePinActivity = async function(id) {
+            const act = activities.find(a => a.id === id);
+            if (act) {
+                try {
+                    const docRef = doc(db, "atividades", id);
+                    await updateDoc(docRef, { pinned: !act.pinned });
+                } catch (error) {
+                    console.error("Erro ao fixar/desafixar:", error);
+                }
+            }
+        };
+
+        window.openEditModal = function(id) {
+            const act = activities.find(a => a.id === id);
+            if (!act) return;
+
+            document.getElementById('modalActivityTitle').innerText = "Editar Atividade";
+            document.getElementById('actId').value = act.id;
+            document.getElementById('actSubject').value = act.subject;
+            document.getElementById('actTitle').value = act.title;
+            document.getElementById('actDesc').value = act.desc || "";
+            document.getElementById('actDueDate').value = act.dueDate;
+
+            openModal('activityModal');
+        };
+
+        window.openActivityModal = function() {
+            document.getElementById('modalActivityTitle').innerText = "Nova Atividade";
+            document.getElementById('actId').value = "";
+            document.getElementById('actSubject').value = "";
+            document.getElementById('actTitle').value = "";
+            document.getElementById('actDesc').value = "";
+            document.getElementById('actDueDate').value = "";
+
+            openModal('activityModal');
+        };
+
+        function getStatusInfo(dueDateStr) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            const [year, month, day] = dueDateStr.split('-');
+            const dueDate = new Date(year, month - 1, day);
+            dueDate.setHours(0, 0, 0, 0);
+
+            const formattedDate = `${day}/${month}/${year}`;
+
+            if (dueDate < today) {
+                return { class: 'overdue', label: '🔴 Atrasada', dateText: formattedDate };
+            } else if (dueDate.getTime() === today.getTime()) {
+                return { class: 'today', label: '🟡 Para hoje', dateText: formattedDate };
+            } else {
+                return { class: 'upcoming', label: '🟢 Próxima', dateText: formattedDate };
+            }
+        }
+
+        function createCardHTML(act) {
+            const status = getStatusInfo(act.dueDate);
+            const isPinned = act.pinned;
+
+            return `
+                <div class="card ${isPinned ? 'pinned' : status.class}">
+                    <div class="card-header">
+                        <span class="badge-subject">${escapeHtml(act.subject)}</span>
+                        <span class="badge-status ${isPinned ? 'pinned' : status.class}">
+                            ${isPinned ? '📌 Fixada' : status.label}
+                        </span>
+                    </div>
+                    <div class="card-title">${escapeHtml(act.title)}</div>
+                    ${act.desc ? `<div class="card-desc">${escapeHtml(act.desc)}</div>` : ''}
+                    <div class="card-footer">
+                        <span>Para: <strong>${status.dateText}</strong></span>
+                        ${!isPinned ? `<span class="badge-status ${status.class}">${status.label}</span>` : ''}
+                    </div>
+                    ${isAdminLoggedIn ? `
+                        <div class="admin-controls">
+                            <button onclick="openEditModal('${act.id}')" class="btn-action edit">✏️ Editar</button>
+                            <button onclick="togglePinActivity('${act.id}')" class="btn-action pin">${act.pinned ? '📌 Desafixar' : '📌 Fixar'}</button>
+                            <button onclick="deleteActivity('${act.id}')" class="btn-action delete">🗑️ Excluir</button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function render() {
+            const pinnedActs = activities.filter(a => a.pinned);
+            const normalActs = activities.filter(a => !a.pinned);
+
+            const pinnedContainer = document.getElementById('pinnedContainer');
+            const activitiesContainer = document.getElementById('activitiesContainer');
+            const pinnedSection = document.getElementById('pinnedSection');
+            const emptyState = document.getElementById('emptyState');
+
+            if (activities.length === 0) {
+                emptyState.style.display = 'block';
+                pinnedSection.style.display = 'none';
+                activitiesContainer.innerHTML = '';
+                pinnedContainer.innerHTML = '';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+
+            if (pinnedActs.length > 0) {
+                pinnedSection.style.display = 'block';
+                pinnedContainer.innerHTML = pinnedActs.map(createCardHTML).join('');
+            } else {
+                pinnedSection.style.display = 'none';
+            }
+
+            activitiesContainer.innerHTML = normalActs.map(createCardHTML).join('');
+        }
+
+        window.openModal = function(id) { document.getElementById(id).classList.add('active'); };
+        window.closeModal = function(id) { document.getElementById(id).classList.remove('active'); };
+        window.openLoginModal = function() { openModal('loginModal'); };
+
+        function escapeHtml(text) {
+            if(!text) return '';
+            return text.replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+            });
+        }
+    </script>
+</body>
+</html>
